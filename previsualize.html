@@ -41,10 +41,12 @@
     #svg-img {
       display: block;
       pointer-events: none;
-      max-width: none;
+      /* On définit une taille d'affichage de base */
+      width: 80vw;
+      height: 80vh;
+      object-fit: contain;
     }
 
-    /* Commandes à l'écran */
     .controls {
       position: fixed;
       bottom: 20px;
@@ -106,12 +108,20 @@
       container.style.transform = `translate(${pointX}px, ${pointY}px) scale(${scale})`;
     }
 
-    // Centrer l'image au chargement
-    img.onload = () => {
-      pointX = (window.innerWidth - img.naturalWidth) / 2;
-      pointY = (window.innerHeight - img.naturalHeight) / 2;
+    function fitToScreen() {
+      const rect = img.getBoundingClientRect();
+      const imgWidth = rect.width / scale;
+      const imgHeight = rect.height / scale;
+
+      scale = 1;
+      pointX = (window.innerWidth - imgWidth) / 2;
+      pointY = (window.innerHeight - imgHeight) / 2;
       updateTransform();
-    };
+    }
+
+    // Centrage à l'affichage
+    img.onload = fitToScreen;
+    if (img.complete) fitToScreen();
 
     // Zoom à la molette
     viewport.addEventListener('wheel', (e) => {
@@ -123,7 +133,7 @@
       const delta = -e.deltaY;
       const factor = delta > 0 ? 1.15 : 1 / 1.15;
       
-      const newScale = Math.min(Math.max(0.1, scale * factor), 50); // Limites de zoom (0.1x à 50x)
+      const newScale = Math.min(Math.max(0.05, scale * factor), 50);
       
       pointX = e.clientX - xs * newScale;
       pointY = e.clientY - ys * newScale;
@@ -132,9 +142,9 @@
       updateTransform();
     }, { passive: false });
 
-    // Pan (Glisser-déposer)
+    // Pan (Glisser)
     viewport.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return; // Uniquement clic gauche
+      if (e.button !== 0) return;
       isPanning = true;
       startX = e.clientX - pointX;
       startY = e.clientY - pointY;
@@ -168,18 +178,13 @@
       const cy = window.innerHeight / 2;
       const xs = (cx - pointX) / scale;
       const ys = (cy - pointY) / scale;
-      scale = Math.max(0.1, scale / 1.25);
+      scale = Math.max(0.05, scale / 1.25);
       pointX = cx - xs * scale;
       pointY = cy - ys * scale;
       updateTransform();
     });
 
-    document.getElementById('reset').addEventListener('click', () => {
-      scale = 1;
-      pointX = (window.innerWidth - (img.naturalWidth || 500)) / 2;
-      pointY = (window.innerHeight - (img.naturalHeight || 500)) / 2;
-      updateTransform();
-    });
+    document.getElementById('reset').addEventListener('click', fitToScreen);
   </script>
 </body>
 </html>
