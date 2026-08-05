@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Visionneuse SVG - Pan & Zoom</title>
+  <title>Visionneuse SVG - Auto Fit</title>
   <style>
     * {
       box-sizing: border-box;
@@ -38,13 +38,12 @@
       user-select: none;
     }
 
-    #svg-img {
+    /* Le SVG prendra 85% du viewport pour être bien visible */
+    #container svg {
       display: block;
+      width: 85vw;
+      height: 85vh;
       pointer-events: none;
-      /* On définit une taille d'affichage de base */
-      width: 80vw;
-      height: 80vh;
-      object-fit: contain;
     }
 
     .controls {
@@ -81,9 +80,7 @@
 <body>
 
   <div id="viewport">
-    <div id="container">
-      <img id="svg-img" src="source.svg" alt="Fichier SVG Source" draggable="false">
-    </div>
+    <div id="container"></div>
   </div>
 
   <div class="controls">
@@ -95,7 +92,6 @@
   <script>
     const viewport = document.getElementById('viewport');
     const container = document.getElementById('container');
-    const img = document.getElementById('svg-img');
 
     let scale = 1;
     let pointX = 0;
@@ -108,20 +104,41 @@
       container.style.transform = `translate(${pointX}px, ${pointY}px) scale(${scale})`;
     }
 
-    function fitToScreen() {
-      const rect = img.getBoundingClientRect();
-      const imgWidth = rect.width / scale;
-      const imgHeight = rect.height / scale;
-
+    function centerView() {
+      const svg = container.querySelector('svg');
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
       scale = 1;
-      pointX = (window.innerWidth - imgWidth) / 2;
-      pointY = (window.innerHeight - imgHeight) / 2;
+      pointX = (window.innerWidth - (rect.width / scale)) / 2;
+      pointY = (window.innerHeight - (rect.height / scale)) / 2;
       updateTransform();
     }
 
-    // Centrage à l'affichage
-    img.onload = fitToScreen;
-    if (img.complete) fitToScreen();
+    // Charger le SVG dynamiquement et recadrer automatiquement le dessin
+    fetch('source.svg')
+      .then(response => response.text())
+      .then(svgText => {
+        container.innerHTML = svgText;
+        const svg = container.querySelector('svg');
+
+        if (svg) {
+          // Calculer les dimensions réelles des objets visibles (ignore le vide du canvas)
+          const bbox = svg.getBBox();
+          
+          // Ajouter une petite marge (padding) autour du dessin
+          const padding = 20;
+          const cropX = bbox.x - padding;
+          const cropY = bbox.y - padding;
+          const cropW = bbox.width + (padding * 2);
+          const cropH = bbox.height + (padding * 2);
+
+          // Forcer le viewBox du SVG sur les limites réelles du dessin
+          svg.setAttribute('viewBox', `${cropX} ${cropY} ${cropW} ${cropH}`);
+          
+          centerView();
+        }
+      })
+      .catch(err => console.error("Erreur de chargement du SVG:", err));
 
     // Zoom à la molette
     viewport.addEventListener('wheel', (e) => {
@@ -184,7 +201,7 @@
       updateTransform();
     });
 
-    document.getElementById('reset').addEventListener('click', fitToScreen);
+    document.getElementById('reset').addEventListener('click', centerView);
   </script>
 </body>
 </html>
