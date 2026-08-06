@@ -38,7 +38,6 @@
       user-select: none;
     }
 
-    /* Le SVG prendra 85% du viewport pour être bien visible */
     #container svg {
       display: block;
       width: 85vw;
@@ -114,52 +113,42 @@
       updateTransform();
     }
 
-    // Charger le SVG dynamiquement et recadrer automatiquement le dessin
-    fetch('source.svg')
+    // Anti-cache : ajoute un timestamp unique à chaque appel pour forcer la réponse fraîche
+    const cacheBuster = `source.svg?t=${Date.now()}`;
+
+    fetch(cacheBuster, { cache: 'no-store' })
       .then(response => response.text())
       .then(svgText => {
         container.innerHTML = svgText;
         const svg = container.querySelector('svg');
 
         if (svg) {
-          // Calculer les dimensions réelles des objets visibles (ignore le vide du canvas)
           const bbox = svg.getBBox();
-          
-          // Ajouter une petite marge (padding) autour du dessin
           const padding = 20;
           const cropX = bbox.x - padding;
           const cropY = bbox.y - padding;
           const cropW = bbox.width + (padding * 2);
           const cropH = bbox.height + (padding * 2);
 
-          // Forcer le viewBox du SVG sur les limites réelles du dessin
           svg.setAttribute('viewBox', `${cropX} ${cropY} ${cropW} ${cropH}`);
-          
           centerView();
         }
       })
       .catch(err => console.error("Erreur de chargement du SVG:", err));
 
-    // Zoom à la molette
     viewport.addEventListener('wheel', (e) => {
       e.preventDefault();
-      
       const xs = (e.clientX - pointX) / scale;
       const ys = (e.clientY - pointY) / scale;
-      
       const delta = -e.deltaY;
       const factor = delta > 0 ? 1.15 : 1 / 1.15;
-      
       const newScale = Math.min(Math.max(0.05, scale * factor), 50);
-      
       pointX = e.clientX - xs * newScale;
       pointY = e.clientY - ys * newScale;
       scale = newScale;
-
       updateTransform();
     }, { passive: false });
 
-    // Pan (Glisser)
     viewport.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       isPanning = true;
@@ -178,7 +167,6 @@
       isPanning = false;
     });
 
-    // Boutons de contrôle
     document.getElementById('zoom-in').addEventListener('click', () => {
       const cx = window.innerWidth / 2;
       const cy = window.innerHeight / 2;
