@@ -114,7 +114,7 @@
     }
 
     // Anti-cache : ajoute un timestamp unique à chaque appel pour forcer la réponse fraîche
-    const cacheBuster = `sourcev2.svg?t=${Date.now()}`;
+    const cacheBuster = `sourcev3.svg?t=${Date.now()}`;
 
     fetch(cacheBuster, { cache: 'no-store' })
       .then(response => response.text())
