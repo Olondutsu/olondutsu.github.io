@@ -9,7 +9,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-    }
+    }f
     body, html {
       width: 100%;
       height: 100%;
@@ -114,7 +114,7 @@
     }
 
     // Anti-cache : ajoute un timestamp unique à chaque appel pour forcer la réponse fraîche
-    const cacheBuster = `source.svg?t=${Date.now()}`;
+    const cacheBuster = `sourcev2.svg?t=${Date.now()}`;
 
     fetch(cacheBuster, { cache: 'no-store' })
       .then(response => response.text())
